@@ -1,0 +1,166 @@
+-- // Xrx x Hytgg🦈 DevConsole Client
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local player = Players.LocalPlayer
+
+local char, hrp, humanoid
+local speedEnabled = false
+local espEnabled = false
+local tweening = false
+local savedPos = nil
+
+-- Função pra atualizar personagem
+local function refreshCharacter()
+	char = player.Character or player.CharacterAdded:Wait()
+	hrp = char:WaitForChild("HumanoidRootPart")
+	humanoid = char:WaitForChild("Humanoid")
+end
+refreshCharacter()
+player.CharacterAdded:Connect(refreshCharacter)
+
+-- Cria a tela
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "XrxUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = game.CoreGui
+
+-- Botão circular flutuante (fora da UI principal)
+local CircleToggle = Instance.new("ImageButton")
+CircleToggle.Name = "CircleToggle"
+CircleToggle.Image = "rbxassetid://11628377471" -- ícone circular simples (pode trocar)
+CircleToggle.Size = UDim2.new(0, 60, 0, 60)
+CircleToggle.Position = UDim2.new(0.05, 0, 0.6, 0)
+CircleToggle.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+CircleToggle.BorderSizePixel = 2
+CircleToggle.BorderColor3 = Color3.fromRGB(0, 0, 0)
+CircleToggle.BackgroundTransparency = 0.05
+CircleToggle.ZIndex = 3
+CircleToggle.Active = true
+CircleToggle.Draggable = true
+CircleToggle.Parent = ScreenGui
+
+-- Painel principal
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainPanel"
+MainFrame.Size = UDim2.new(0, 200, 0, 260)
+MainFrame.Position = UDim2.new(0.1, 0, 0.4, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+MainFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+MainFrame.BackgroundTransparency = 0.05
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Visible = true
+MainFrame.Parent = ScreenGui
+
+-- Borda arredondada
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 16)
+corner.Parent = MainFrame
+
+-- Título
+local Title = Instance.new("TextLabel")
+Title.Text = "Xrx x Hytgg🦈"
+Title.Font = Enum.Font.Arcade
+Title.TextScaled = true
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Parent = MainFrame
+
+-- Função utilitária de botão
+local function makeButton(name, text, positionY)
+	local btn = Instance.new("TextButton")
+	btn.Name = name
+	btn.Text = text
+	btn.Font = Enum.Font.Arcade
+	btn.TextScaled = true
+	btn.Size = UDim2.new(1, -20, 0, 40)
+	btn.Position = UDim2.new(0, 10, 0, positionY)
+	btn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.BorderSizePixel = 2
+	btn.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 12)
+	c.Parent = btn
+	btn.Parent = MainFrame
+	return btn
+end
+
+-- Botões
+local speedBtn = makeButton("SpeedButton", "Speed ⚡", 50)
+local tweenBtn = makeButton("TweenButton", "Tween ☠️", 95)
+local stopTweenBtn = makeButton("StopTween", "Stop Tween 🛑", 140)
+local saveBtn = makeButton("SavePos", "Save Pos 💾", 185)
+local espBtn = makeButton("ESP", "ESP Players 👁️", 230)
+
+-- Funções principais
+speedBtn.MouseButton1Click:Connect(function()
+	speedEnabled = not speedEnabled
+	speedBtn.BackgroundColor3 = speedEnabled and Color3.fromRGB(50, 100, 255) or Color3.fromRGB(20, 20, 20)
+	if speedEnabled then
+		task.spawn(function()
+			while speedEnabled and humanoid do
+				humanoid.WalkSpeed = 130
+				task.wait(0.1)
+			end
+		end)
+	else
+		if humanoid then humanoid.WalkSpeed = 16 end
+	end
+end)
+
+saveBtn.MouseButton1Click:Connect(function()
+	if hrp then
+		savedPos = hrp.CFrame
+		saveBtn.Text = "Saved! ✅"
+		task.wait(1)
+		saveBtn.Text = "Save Pos 💾"
+	end
+end)
+
+tweenBtn.MouseButton1Click:Connect(function()
+	if not savedPos or not hrp then return end
+	tweening = true
+	local goal = savedPos + Vector3.new(0, 5, 0) -- flutuar 5 studs
+	while tweening and hrp and (hrp.Position - goal.Position).Magnitude > 3 do
+		local direction = (goal.Position - hrp.Position).Unit
+		hrp.CFrame = hrp.CFrame + direction * 3
+		task.wait(0.03)
+	end
+	tweening = false
+end)
+
+stopTweenBtn.MouseButton1Click:Connect(function()
+	tweening = false
+end)
+
+-- ESP players (simples)
+espBtn.MouseButton1Click:Connect(function()
+	espEnabled = not espEnabled
+	espBtn.BackgroundColor3 = espEnabled and Color3.fromRGB(50, 255, 100) or Color3.fromRGB(20, 20, 20)
+	for _, p in pairs(Players:GetPlayers()) do
+		if p ~= player then
+			local char = p.Character
+			if char then
+				local highlight = char:FindFirstChildOfClass("Highlight")
+				if espEnabled and not highlight then
+					local h = Instance.new("Highlight")
+					h.FillTransparency = 1
+					h.OutlineColor = Color3.fromRGB(255, 255, 255)
+					h.Parent = char
+				elseif not espEnabled and highlight then
+					highlight:Destroy()
+				end
+			end
+		end
+	end
+end)
+
+-- Toggle da UI lateral
+local uiVisible = true
+CircleToggle.MouseButton1Click:Connect(function()
+	uiVisible = not uiVisible
+	MainFrame.Visible = uiVisible
+end)
